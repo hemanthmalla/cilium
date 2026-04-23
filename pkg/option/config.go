@@ -3074,9 +3074,10 @@ func (c *DaemonConfig) checkIPAMDelegatedPlugin() error {
 		// envoy config (Ingress, Gateway API, ...) require cilium-agent to create an IP address
 		// specifically for differentiating envoy traffic, which is not possible
 		// with delegated IPAM.
-		if c.EnableEnvoyConfig {
-			return fmt.Errorf("--%s must be disabled with --%s=%s", EnableEnvoyConfig, IPAM, ipamOption.IPAMDelegatedPlugin)
-		}
+		// NOTE: Relaxed for WAF/ext_authz experimentation with Gateway API on AKS.
+		// if c.EnableEnvoyConfig {
+		// 	return fmt.Errorf("--%s must be disabled with --%s=%s", EnableEnvoyConfig, IPAM, ipamOption.IPAMDelegatedPlugin)
+		// }
 	}
 	return nil
 }

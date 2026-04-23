@@ -434,6 +434,26 @@ func (r *infraIPAllocator) allocateIngressIPs(oldV4IngressIP net.IP, oldV6Ingres
 		return nil
 	}
 
+	// For delegated-plugin IPAM, use the node's internal IP as ingress IP since
+	// we cannot allocate from the IPAM pool. The link-local router IP (169.254.x.x)
+	// doesn't have proper routing for upstream connections.
+	if r.daemonConfig.IPAM == ipamOption.IPAMDelegatedPlugin {
+		if r.daemonConfig.EnableIPv4 {
+			// Get the node's actual IP from the local node store
+			ln, err := r.localNodeStore.Get(context.Background())
+			if err == nil && ln.GetNodeIP(false) != nil {
+				nodeIP := ln.GetNodeIP(false)
+				r.localNodeStore.Update(func(n *node.LocalNode) { n.IPv4IngressIP = nodeIP })
+				r.logger.Info("Using node IP as ingress IP for delegated-plugin IPAM", "ip", nodeIP)
+			} else if r.daemonConfig.LocalRouterIPv4 != "" {
+				ingressIP := net.ParseIP(r.daemonConfig.LocalRouterIPv4)
+				r.localNodeStore.Update(func(n *node.LocalNode) { n.IPv4IngressIP = ingressIP })
+				r.logger.Info("Using router IPv4 as ingress IP for delegated-plugin IPAM", "ip", ingressIP)
+			}
+		}
+		return nil
+	}
+
 	ingressIPv4 := oldV4IngressIP
 	if r.daemonConfig.EnableIPv4 {
 		var result *ipam.AllocationResult

@@ -108,7 +108,7 @@ func (i *cecTranslator) Translate(namespace string, name string, model *model.Mo
 		return nil, err
 	}
 
-	resources, err := i.desiredResources(model)
+	resources, err := i.desiredResources(namespace, name, model)
 	if err != nil {
 		return nil, err
 	}
@@ -184,10 +184,10 @@ func (i *cecTranslator) desiredServicesWithPorts(namespace string, name string, 
 	}, nil
 }
 
-func (i *cecTranslator) desiredResources(m *model.Model) ([]ciliumv2.XDSResource, error) {
+func (i *cecTranslator) desiredResources(namespace, name string, m *model.Model) ([]ciliumv2.XDSResource, error) {
 	var res []ciliumv2.XDSResource
 
-	listener, err := i.desiredEnvoyListener(m)
+	listener, err := i.desiredEnvoyListener(namespace, name, m)
 	if err != nil {
 		return nil, err
 	}
@@ -301,6 +301,10 @@ func getNamespaceNamePortsMap(m *model.Model) map[string]map[string][]string {
 					continue
 				}
 				mergeBackendsInNamespaceNamePortMap([]model.Backend{*rm.Backend}, namespaceNamePortMap)
+			}
+
+			if r.ExternalAuth != nil && r.ExternalAuth.Backend != nil {
+				mergeBackendsInNamespaceNamePortMap([]model.Backend{*r.ExternalAuth.Backend}, namespaceNamePortMap)
 			}
 		}
 	}

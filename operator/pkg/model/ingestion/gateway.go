@@ -320,6 +320,7 @@ func extractRoutes(logger *slog.Logger,
 		var requestRedirectFilter *model.HTTPRequestRedirectFilter
 		var rewriteFilter *model.HTTPURLRewriteFilter
 		var requestMirrors []*model.HTTPRequestMirror
+		var externalAuth *model.HTTPExternalAuth
 
 		for _, f := range rule.Filters {
 			switch f.Type {
@@ -344,6 +345,13 @@ func extractRoutes(logger *slog.Logger,
 				if svc != nil {
 					requestMirrors = append(requestMirrors, toHTTPRequestMirror(*svc, f.RequestMirror, hr.Namespace))
 				}
+			case gatewayv1.HTTPRouteFilterExternalAuth:
+				if f.ExternalAuth != nil {
+					svc := getServiceSpec(string(f.ExternalAuth.BackendRef.Name), helpers.NamespaceDerefOr(f.ExternalAuth.BackendRef.Namespace, hr.Namespace), services)
+					if svc != nil {
+						externalAuth = toHTTPExternalAuth(*svc, f.ExternalAuth, hr.Namespace)
+					}
+				}
 			}
 		}
 
@@ -358,6 +366,7 @@ func extractRoutes(logger *slog.Logger,
 				RequestRedirect:        requestRedirectFilter,
 				Rewrite:                rewriteFilter,
 				RequestMirrors:         requestMirrors,
+				ExternalAuth:           externalAuth,
 				Timeout:                toTimeout(rule.Timeouts),
 				Retry:                  toHTTPRetry(rule.Retry),
 			})
@@ -378,6 +387,7 @@ func extractRoutes(logger *slog.Logger,
 				RequestRedirect:        requestRedirectFilter,
 				Rewrite:                rewriteFilter,
 				RequestMirrors:         requestMirrors,
+				ExternalAuth:           externalAuth,
 				Timeout:                toTimeout(rule.Timeouts),
 				Retry:                  toHTTPRetry(rule.Retry),
 			})
@@ -794,6 +804,25 @@ func toHTTPRequestMirror(svc corev1.Service, mirror *gatewayv1.HTTPRequestMirror
 		Numerator:   n,
 		Denominator: d,
 	}
+}
+
+func toHTTPExternalAuth(svc corev1.Service, ea *gatewayv1.HTTPExternalAuthFilter, ns string) *model.HTTPExternalAuth {
+	result := &model.HTTPExternalAuth{
+		Backend:  ptr.To(backendRefToModelBackend(svc, ea.BackendRef, ns)),
+		Protocol: string(ea.ExternalAuthProtocol),
+	}
+	if ea.HTTPAuthConfig != nil {
+		result.HTTPPath = ea.HTTPAuthConfig.Path
+		result.AllowedHeaders = ea.HTTPAuthConfig.AllowedRequestHeaders
+		result.AllowedResponseHeaders = ea.HTTPAuthConfig.AllowedResponseHeaders
+	}
+	if ea.GRPCAuthConfig != nil {
+		result.AllowedHeaders = ea.GRPCAuthConfig.AllowedRequestHeaders
+	}
+	if ea.ForwardBody != nil {
+		result.ForwardBodyMaxSize = ea.ForwardBody.MaxSize
+	}
+	return result
 }
 
 func toHostname(hostname *gatewayv1.Hostname) string {

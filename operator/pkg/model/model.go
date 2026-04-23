@@ -281,6 +281,22 @@ type HTTPRequestMirror struct {
 	Denominator int32 `json:"denominator,omitempty"`
 }
 
+// HTTPExternalAuth defines configuration for the ExternalAuth filter (GEP-1494).
+type HTTPExternalAuth struct {
+	// Backend is the ext_authz service backend
+	Backend *Backend `json:"backend,omitempty"`
+	// Protocol is "HTTP" or "GRPC"
+	Protocol string `json:"protocol"`
+	// HTTPPath is the path prefix for HTTP ext_authz requests
+	HTTPPath string `json:"http_path,omitempty"`
+	// AllowedHeaders are additional client headers forwarded to the auth service
+	AllowedHeaders []string `json:"allowed_headers,omitempty"`
+	// AllowedResponseHeaders are auth response headers copied to the upstream request
+	AllowedResponseHeaders []string `json:"allowed_response_headers,omitempty"`
+	// ForwardBodyMaxSize controls request body forwarding (0 = disabled)
+	ForwardBodyMaxSize uint16 `json:"forward_body_max_size,omitempty"`
+}
+
 // HTTPRoute holds all the details needed to route HTTP traffic to a backend.
 type HTTPRoute struct {
 	Name string `json:"name,omitempty"`
@@ -318,6 +334,10 @@ type HTTPRoute struct {
 	// RequestMirrors defines a schema for a filter that mirrors HTTP requests
 	// Unlike other filter, multiple request mirrors are supported
 	RequestMirrors []*HTTPRequestMirror `json:"request_mirrors,omitempty"`
+
+	// ExternalAuth defines a schema for a filter that sends requests to an
+	// external authorization service (GEP-1494)
+	ExternalAuth *HTTPExternalAuth `json:"external_auth,omitempty"`
 
 	// IsGRPC is an indicator if this route is related to GRPC
 	IsGRPC bool `json:"is_grpc,omitempty"`

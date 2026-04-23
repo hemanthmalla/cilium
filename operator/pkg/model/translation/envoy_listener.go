@@ -202,12 +202,12 @@ func withSocketOption(tcpKeepAlive, tcpKeepIdleInSeconds, tcpKeepAliveProbeInter
 }
 
 // desiredEnvoyListener returns the desired Envoy listener for the given model.
-func (i *cecTranslator) desiredEnvoyListener(m *model.Model) ([]ciliumv2.XDSResource, error) {
+func (i *cecTranslator) desiredEnvoyListener(namespace, cecName string, m *model.Model) ([]ciliumv2.XDSResource, error) {
 	if m.IsEmpty() {
 		return nil, nil
 	}
 
-	filterChains, err := i.filterChains(listenerName, m)
+	filterChains, err := i.filterChains(listenerName, namespace, cecName, m)
 	if err != nil {
 		return nil, err
 	}
@@ -236,11 +236,11 @@ func (i *cecTranslator) desiredEnvoyListener(m *model.Model) ([]ciliumv2.XDSReso
 	return []ciliumv2.XDSResource{res}, nil
 }
 
-func (i *cecTranslator) filterChains(name string, m *model.Model) ([]*envoy_config_listener.FilterChain, error) {
+func (i *cecTranslator) filterChains(name, namespace, cecName string, m *model.Model) ([]*envoy_config_listener.FilterChain, error) {
 	var filterChains []*envoy_config_listener.FilterChain
 
 	if m.IsHTTPListenerConfigured() {
-		httpFilterChain, err := i.httpFilterChain(name)
+		httpFilterChain, err := i.httpFilterChain(name, namespace, cecName, m)
 		if err != nil {
 			return nil, err
 		}
@@ -248,7 +248,7 @@ func (i *cecTranslator) filterChains(name string, m *model.Model) ([]*envoy_conf
 	}
 
 	if m.IsHTTPSListenerConfigured() {
-		httpsFilterChains, err := i.httpsFilterChains(name, m)
+		httpsFilterChains, err := i.httpsFilterChains(name, namespace, cecName, m)
 		if err != nil {
 			return nil, err
 		}
@@ -294,11 +294,19 @@ func (i *cecTranslator) listenerMutators(m *model.Model) []ListenerMutator {
 	return res
 }
 
-func (i *cecTranslator) httpFilterChain(name string) (*envoy_config_listener.FilterChain, error) {
+func (i *cecTranslator) httpFilterChain(name, namespace, cecName string, m *model.Model) (*envoy_config_listener.FilterChain, error) {
 	insecureHttpConnectionManagerName := fmt.Sprintf("%s-insecure", name)
+
+	// Collect ExternalAuth mutators from HTTP routes
+	var extraMutators []HttpConnectionManagerMutator
+	if extAuth := i.findExternalAuth(m); extAuth != nil {
+		extraMutators = append(extraMutators, WithExternalAuth(extAuth, namespace, cecName))
+	}
+
 	insecureHttpConnectionManager, err := i.desiredHTTPConnectionManager(
 		insecureHttpConnectionManagerName,
 		insecureHttpConnectionManagerName,
+		extraMutators...,
 	)
 	if err != nil {
 		return nil, err
@@ -317,10 +325,16 @@ func (i *cecTranslator) httpFilterChain(name string) (*envoy_config_listener.Fil
 	}, nil
 }
 
-func (i *cecTranslator) httpsFilterChains(name string, m *model.Model) ([]*envoy_config_listener.FilterChain, error) {
+func (i *cecTranslator) httpsFilterChains(name, namespace, cecName string, m *model.Model) ([]*envoy_config_listener.FilterChain, error) {
 	tlsToHostnames := m.TLSSecretsToHostnames()
 	if len(tlsToHostnames) == 0 {
 		return nil, nil
+	}
+
+	// Collect ExternalAuth mutators from HTTP routes
+	var extraMutators []HttpConnectionManagerMutator
+	if extAuth := i.findExternalAuth(m); extAuth != nil {
+		extraMutators = append(extraMutators, WithExternalAuth(extAuth, namespace, cecName))
 	}
 
 	var filterChains []*envoy_config_listener.FilterChain
@@ -333,7 +347,7 @@ func (i *cecTranslator) httpsFilterChains(name string, m *model.Model) ([]*envoy
 		hostNames := tlsToHostnames[secret]
 
 		secureHttpConnectionManagerName := fmt.Sprintf("%s-secure", name)
-		secureHttpConnectionManager, err := i.desiredHTTPConnectionManager(secureHttpConnectionManagerName, secureHttpConnectionManagerName)
+		secureHttpConnectionManager, err := i.desiredHTTPConnectionManager(secureHttpConnectionManagerName, secureHttpConnectionManagerName, extraMutators...)
 		if err != nil {
 			return nil, err
 		}
@@ -469,4 +483,17 @@ func toFilterChainMatch(hostNames []string) *envoy_config_listener.FilterChainMa
 	}
 	res.ServerNames = hostNames
 	return res
+}
+
+// findExternalAuth scans all HTTP routes in the model for an ExternalAuth config.
+// Returns the first one found (listener-level ext_authz applies to all routes).
+func (i *cecTranslator) findExternalAuth(m *model.Model) *model.HTTPExternalAuth {
+	for _, l := range m.HTTP {
+		for _, r := range l.Routes {
+			if r.ExternalAuth != nil {
+				return r.ExternalAuth
+			}
+		}
+	}
+	return nil
 }
