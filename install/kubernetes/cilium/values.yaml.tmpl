@@ -1208,12 +1208,16 @@ encryption:
     # -- CA backend used by ztunnel to issue workload identities.
     ca:
       # @schema
-      # enum: [spire, internal]
+      # enum: [spire, internal, pod-certificate]
       # @schema
       # -- Type of CA. "spire" uses an external SPIRE server (the operator
       # then manages SPIRE entries for enrolled namespaces). "internal" uses
       # Cilium's built-in CA and skips the SPIRE enrollment reconciler.
+      # "pod-certificate" routes ztunnel CSRs through Kubernetes
+      # PodCertificateRequests signed by cilium-operator.
       type: internal
+    # -- SPIFFE trust domain used for ztunnel workload identities.
+    trustDomain: cluster.local
     # -- ztunnel container image.
     image:
       # @schema
@@ -1288,6 +1292,27 @@ encryption:
       # type: [null, string]
       # @schema
       bootstrapRootCert: ~
+      # -- PEM-encoded private key for the local agent's ztunnel gRPC server.
+      # Required in pod-certificate mode unless the cilium-ztunnel-secrets
+      # Secret is created separately.
+      # @schema
+      # type: [null, string]
+      # @schema
+      bootstrapPrivateKey: ~
+      # -- PEM-encoded workload CA certificate. Required in pod-certificate
+      # mode unless cilium-ztunnel-secrets and cilium-pod-certificate-ca are created
+      # separately.
+      # @schema
+      # type: [null, string]
+      # @schema
+      caRootCert: ~
+      # -- PEM-encoded workload CA private key. In pod-certificate mode this is
+      # mounted only into cilium-operator and is required unless the
+      # cilium-pod-certificate-ca Secret is created separately.
+      # @schema
+      # type: [null, string]
+      # @schema
+      caPrivateKey: ~
 endpointHealthChecking:
   # -- Enable connectivity health checking between virtual endpoints.
   enabled: true

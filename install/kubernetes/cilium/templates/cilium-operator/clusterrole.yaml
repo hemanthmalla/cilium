@@ -15,6 +15,32 @@ metadata:
     {{- toYaml . | nindent 4 }}
     {{- end }}
 rules:
+{{- if and .Values.encryption.enabled (eq .Values.encryption.type "ztunnel") (eq .Values.encryption.ztunnel.ca.type "pod-certificate") }}
+- apiGroups:
+  - certificates.k8s.io
+  resources:
+  - podcertificaterequests
+  verbs:
+  - get
+  - list
+  - watch
+  - delete
+- apiGroups:
+  - certificates.k8s.io
+  resources:
+  - podcertificaterequests/status
+  verbs:
+  - update
+  - patch
+- apiGroups:
+  - certificates.k8s.io
+  resources:
+  - signers
+  resourceNames:
+  - cilium.io/mtls
+  verbs:
+  - sign
+{{- end }}
 - apiGroups:
   - ""
   resources:

@@ -19,6 +19,29 @@ metadata:
     {{- toYaml . | nindent 4 }}
     {{- end }}
 rules:
+{{- if and .Values.encryption.enabled (eq .Values.encryption.type "ztunnel") (eq .Values.encryption.ztunnel.ca.type "pod-certificate") }}
+- apiGroups:
+  - ""
+  resources:
+  - serviceaccounts
+  verbs:
+  - get
+- apiGroups:
+  - authentication.k8s.io
+  resources:
+  - nodes
+  verbs:
+  - impersonate:associated-node
+- apiGroups:
+  - certificates.k8s.io
+  resources:
+  - podcertificaterequests
+  verbs:
+  - impersonate-on:associated-node:create
+  - impersonate-on:associated-node:get
+  - impersonate-on:associated-node:list
+  - impersonate-on:associated-node:watch
+{{- end }}
 - apiGroups:
   - networking.k8s.io
   resources:

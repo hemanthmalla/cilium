@@ -2010,7 +2010,8 @@
                 "type": {
                   "enum": [
                     "spire",
-                    "internal"
+                    "internal",
+                    "pod-certificate"
                   ]
                 }
               },
@@ -2115,7 +2116,25 @@
             },
             "secrets": {
               "properties": {
+                "bootstrapPrivateKey": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
                 "bootstrapRootCert": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "caPrivateKey": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "caRootCert": {
                   "type": [
                     "null",
                     "string"
@@ -2163,6 +2182,9 @@
                 ]
               },
               "type": "array"
+            },
+            "trustDomain": {
+              "type": "string"
             },
             "updateStrategy": {
               "properties": {

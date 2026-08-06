@@ -260,6 +260,11 @@ spec:
           mountPath: {{ dir .Values.authentication.mutual.spire.agentSocketPath }}
           readOnly: true
         {{- end }}
+        {{- if and .Values.encryption.enabled (eq .Values.encryption.type "ztunnel") (eq .Values.encryption.ztunnel.ca.type "pod-certificate") }}
+        - name: cilium-pod-certificate-ca
+          mountPath: /etc/cilium/pod-certificate
+          readOnly: true
+        {{- end }}
         {{- if and .Values.operator.prometheus.enabled .Values.operator.prometheus.tls.enabled }}
         - name: prometheus-tls
           mountPath: /var/lib/cilium/tls/prometheus
@@ -384,6 +389,11 @@ spec:
         hostPath:
           path: {{ dir .Values.authentication.mutual.spire.agentSocketPath }}
           type: DirectoryOrCreate
+      {{- end }}
+      {{- if and .Values.encryption.enabled (eq .Values.encryption.type "ztunnel") (eq .Values.encryption.ztunnel.ca.type "pod-certificate") }}
+      - name: cilium-pod-certificate-ca
+        secret:
+          secretName: cilium-pod-certificate-ca
       {{- end }}
       {{- with .Values.operator.extraVolumes }}
       {{- toYaml . | nindent 6 }}
