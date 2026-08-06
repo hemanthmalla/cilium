@@ -84,6 +84,7 @@ import (
 	_ "github.com/cilium/cilium/pkg/nodediscovery/eni"
 	"github.com/cilium/cilium/pkg/nodeipamconfig"
 	"github.com/cilium/cilium/pkg/option"
+	"github.com/cilium/cilium/pkg/podcertificate"
 	policy "github.com/cilium/cilium/pkg/policy/cell"
 	policycommands "github.com/cilium/cilium/pkg/policy/commands"
 	"github.com/cilium/cilium/pkg/policy/compute"
@@ -387,6 +388,9 @@ var (
 		debugapi.Cell,
 
 		svcrouteconfig.Cell,
+
+		// Cilium workload certificate requests.
+		podcertificate.Cell,
 
 		// Instantiates an xDS server used for zTunnel integration.
 		ztunnel.Cell,

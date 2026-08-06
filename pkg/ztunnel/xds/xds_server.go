@@ -14,7 +14,9 @@ import (
 
 	"github.com/cilium/statedb"
 
+	"github.com/cilium/cilium/pkg/podcertificate"
 	"github.com/cilium/cilium/pkg/ztunnel/ca"
+	"github.com/cilium/cilium/pkg/ztunnel/config"
 	"github.com/cilium/cilium/pkg/ztunnel/pb"
 	"github.com/cilium/cilium/pkg/ztunnel/table"
 
@@ -52,8 +54,10 @@ type Server struct {
 	enrolledNamespaceTable    statedb.RWTable[*table.EnrolledNamespace]
 	// endpointEventChan is shared across streams. Overlapping sends during
 	// ztunnel reconnect are safe since xDS upserts are idempotent.
-	endpointEventChan chan *EndpointEvent
-	metrics           *Metrics
+	endpointEventChan    chan *EndpointEvent
+	metrics              *Metrics
+	certificateRequester *podcertificate.Requester
+	caType               config.CAType
 	v3.UnimplementedAggregatedDiscoveryServiceServer
 }
 
@@ -65,6 +69,8 @@ func newServer(
 	enrolledNamespaceTable statedb.RWTable[*table.EnrolledNamespace],
 	endpointEventChanBufferSize int,
 	metrics *Metrics,
+	certificateRequester *podcertificate.Requester,
+	caType config.CAType,
 ) *Server {
 	return &Server{
 		log:                       log,
@@ -74,6 +80,8 @@ func newServer(
 		db:                        db,
 		enrolledNamespaceTable:    enrolledNamespaceTable,
 		metrics:                   metrics,
+		certificateRequester:      certificateRequester,
+		caType:                    caType,
 	}
 }
 
@@ -90,7 +98,7 @@ func (x *Server) Serve() error {
 	// Note: this initialization could technically be done during
 	// construction, but due to hive/cell needing construction to happen
 	// without side effects, do it right before serving.
-	caSrv, err := ca.NewServer(x.log, x.epManager)
+	caSrv, err := ca.NewServer(x.log, x.epManager, x.certificateRequester, x.caType)
 	if err != nil {
 		return fmt.Errorf("failed to initialize CA: %w", err)
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/cilium/cilium/pkg/k8s/watchers"
 	"github.com/cilium/cilium/pkg/logging/logfields"
 	"github.com/cilium/cilium/pkg/metrics"
+	"github.com/cilium/cilium/pkg/podcertificate"
 	"github.com/cilium/cilium/pkg/ztunnel/config"
 	"github.com/cilium/cilium/pkg/ztunnel/table"
 )
@@ -41,6 +42,7 @@ type xdsServerParams struct {
 	Config                 config.Config
 	EnrolledNamespaceTable statedb.RWTable[*table.EnrolledNamespace]
 	Metrics                *Metrics
+	CertificateRequester   *podcertificate.Requester
 }
 
 func NewServer(params xdsServerParams) *Server {
@@ -57,6 +59,8 @@ func NewServer(params xdsServerParams) *Server {
 		params.EnrolledNamespaceTable,
 		params.Config.EndpointEventChannelBufferSize,
 		params.Metrics,
+		params.CertificateRequester,
+		params.Config.CAType,
 	)
 
 	params.Lifecycle.Append(cell.Hook{
