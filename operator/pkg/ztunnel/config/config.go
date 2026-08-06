@@ -21,16 +21,21 @@ const (
 	// CATypeInternal indicates ztunnel uses Cilium's built-in CA, with no SPIRE
 	// dependency. The operator does not run the SPIRE enrollment reconciler.
 	CATypeInternal CAType = "internal"
+	// CATypePodCertificate indicates the operator signs Kubernetes
+	// PodCertificateRequests created by cilium-agent.
+	CATypePodCertificate CAType = "pod-certificate"
 )
 
 var DefaultConfig = Config{
 	EnableZTunnel: false,
 	CAType:        CATypeInternal,
+	TrustDomain:   "cluster.local",
 }
 
 type Config struct {
 	EnableZTunnel bool
 	CAType        CAType `mapstructure:"ztunnel-ca-type"`
+	TrustDomain   string `mapstructure:"ztunnel-trust-domain"`
 }
 
 // UseSpireCA reports whether ztunnel is enabled and configured to use an
@@ -42,7 +47,8 @@ func (c Config) UseSpireCA() bool {
 func (c Config) Flags(flags *pflag.FlagSet) {
 	flags.Bool("enable-ztunnel", false, "Use zTunnel as Cilium's encryption infrastructure")
 	flags.String("ztunnel-ca-type", string(CATypeInternal),
-		"CA backend used by ztunnel: 'spire' (external SPIRE server) or 'internal' (Cilium-managed CA)")
+		"CA backend used by ztunnel: 'spire', 'internal', or 'pod-certificate'")
+	flags.String("ztunnel-trust-domain", "cluster.local", "SPIFFE trust domain used for ztunnel workload identities")
 }
 
 // SpiffeIDPathFunc returns the SPIFFE ID path in the form of /ns/{namespace}/sa/{serviceaccount}

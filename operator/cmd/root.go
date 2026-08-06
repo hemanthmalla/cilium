@@ -52,6 +52,7 @@ import (
 	"github.com/cilium/cilium/operator/pkg/lbipam"
 	"github.com/cilium/cilium/operator/pkg/networkpolicy"
 	"github.com/cilium/cilium/operator/pkg/nodeipam"
+	"github.com/cilium/cilium/operator/pkg/podcertificate"
 	"github.com/cilium/cilium/operator/pkg/secretsync"
 	"github.com/cilium/cilium/operator/pkg/ztunnel"
 	"github.com/cilium/cilium/operator/unmanagedpods"
@@ -336,8 +337,9 @@ var (
 		// GC of stale node entries in the KVStore
 		nodesgc.Cell,
 
-		// Provides the ztunnel daemonset controller if ztunnel encryption
-		// is specified.
+		// Provides workload certificate signing and the ztunnel daemonset
+		// controller when ztunnel encryption is enabled.
+		podcertificate.Cell,
 		ztunnel.Cell,
 	}
 
